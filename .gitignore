@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.pyo
+pc1185_suite
+pc1185_extra
+solve_fixed
+*.out
+*.err

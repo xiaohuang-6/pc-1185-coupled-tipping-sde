@@ -1,0 +1,13 @@
+{
+  "problem": "PC-1185",
+  "files": {
+    "data/pc1185_archive_summary.json": "5412fa69efd6e783db912769d041ed03d5657833546564adbd5849cd44a54681",
+    "data/suite_out.json": "9312581871ce0ea8e944d56eb9030c53fd5c623bf0f8efc3d642b410cf8c28a3",
+    "data/extra_out.json": "a83d3c9e83bd0a6288122b7523bf987103360903957d4b7e1c00efd96781fdb3",
+    "src/pc1185_suite.cpp": "d5ec15adddff5f4a582e3a104da28fb3d0eff51ec0ff952f8ecd271399e6356b",
+    "src/pc1185_extra.cpp": "9ab880d40a7e9484b1bd461e22200458e3d5a4cba2c209453ae67b04d2d88c25",
+    "src/solve_fixed.cpp": "bc1f48c804d3966adf11bbcb69ceaa22a1282738f50a7680322f552e038541b0",
+    "verify.py": "a2122d04477dac2e0cd98fb59fe57b2614adf0d15ea973b1ec0dda2e0aaf557a",
+    "verify.sh": "9933654dc7cba5bb9bf99d52a9529afa9d42a3054375b0f1db78bd09fd083779"
+  }
+}
