@@ -27,7 +27,7 @@ All 4 shards (`4 × 4,096 = 16,384` trajectories, `0` failures) were verified an
 2. **Symmetric-hilltop crossing bias (`x > 0` vs fold `x_c = -1/sqrt(3)`):** Production `firstCrossing` records `x_i > 0`, which lags the true fold crossing $x_c = -1/\sqrt{3}$ by `+0.315, +0.374, +0.527, +0.469, +0.361 °C` at `k = 0`, expanding to **`+0.664 °C` for GIS** and shrinking to **`+0.068 °C` for AMZ** at `k = 0.5, b = 1` (because AMOC brakes GIS mid-transition while accelerating AMZ).
 3. **Constant truncation:** `0.3849` truncates exact $2/(3\sqrt{3})$ by relative error `4.66e-7` (negligible relative to discretization and sampling error).
 4. **CRN pairing & missing diagnostics:** All 8 cases share identical `rng(1000003*1185 + rep)` streams (`2048/2048` exact threshold pairings; `b=0` and `b=1` are bit-identical at `k=0`). The archive omits EWS, overshoot reversibility, coupling-kernel ablation, and independent-seed controls.
-5. **Shard summary (`hit_mean ± SE`, censoring, order inversions; `N = 2048` per case):**
+5. **Shard summary (`hit_mean ± SE`, censoring, order inversions; `x > 0` crossings only, `N = 2048` per case):**
 
 | Case | `k` | `b` | GIS | AMOC | WAIS | AMZ | MON | `P(AMOC<GIS)` | `P(WAIS<MON)` | Cens (W/M) |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -49,27 +49,60 @@ In cases `3` and `7`, `AMZ` tips **first** in `3/2048` realizations each.
 
 ## 3. Core New Quantitative Findings
 
-1. **Coupling-kernel dichotomy drives cascade-order reversal (`exp3`, `N = 1024`, `rate = 0.006`):**
-   - At `k = 0.5, b = 1`, `P(AMOC < GIS)` is **`0.006`** under Heaviside `1_{x>0}` (`HEAV0`), **`0.730`** under clamped linear pre-tipping coupling (`CLAMP`), **`0.729`** under unclamped Wunderling coupling (`UNCLAMP`), and **`1.000`** under fold-triggered Heaviside `1_{x>x_c}` (`HEAVC`; where `AMZ` tips first `10.0%` of the time).
+1. **Definition-dependent cascade ordering (`exp3` + `rev1_out.json`, `N = 2048`, `rate = 0.006`):**
+   - Because `x > 0` lags the fold `x_c = -1/sqrt(3)` (by `+0.310 °C` for GIS and `+0.375 °C` for AMOC at `k = 0`), `P(AMOC < GIS)` differs sharply between **completion order** (`x = 0`) and **fold-onset order** (`x_c`, or instantaneous saddle `x_s(mu_eff)`). Earlier framing as a blanket cascade-order reversal is **restated** to separate the two definitions explicitly (`rev1_out.json`, `N = 2048`, binomial SEs):
+
+   | Mode (`k = 0.5, b = 1` unless noted) | `P_0(A < G)` (`x > 0`) | `P_c(A < G)` (`x > x_c`) | `P_s(A < G)` (`x > x_s`) | `P(G_c < A_c & A_0 < G_0)` | Mean `hit_c` `G / A` | Median `hit_c` `G / A` | Transit `x_c → 0` `G / A` |
+   |---|---:|---:|---:|---:|---:|---:|---:|
+   | `HEAV0` | `0.0059 ± 0.0017` | `0.0044 ± 0.0015` | `0.0010 ± 0.0007` | `0.0044` (`9/2048`) | `1.648 / 1.958` | `1.636 / 1.943` | `0.309 / 0.028` |
+   | `CLAMP` | `0.7144 ± 0.0100` | `0.2656 ± 0.0098` | `0.2080 ± 0.0090` | `0.4531` (`928/2048`) | `1.837 / 1.838` | `1.732 / 1.830` | `0.654 / 0.150` |
+   | `UNCLAMP` | `0.7261 ± 0.0099` | `0.2612 ± 0.0097` | `0.2080 ± 0.0090` | `0.4697` (`962/2048`) | `1.856 / 1.840` | `1.743 / 1.834` | `0.733 / 0.153` |
+   | `HEAVC` | `1.0000 ± 0.0000` | `0.0093 ± 0.0021` | `0.0552 ± 0.0050` | `0.9907` (`2029/2048`) | `1.665 / 1.709` | `1.643 / 1.693` | `1.283 / 0.157` |
+   | `MONPOS` | `0.7251 ± 0.0099` | `0.2847 ± 0.0100` | `0.2300 ± 0.0093` | `0.4468` (`915/2048`) | `1.861 / 1.838` | `1.748 / 1.835` | `0.657 / 0.161` |
+   | `REALT` (`tau={40,2,20,3,1}`) | `0.9985 ± 0.0008` | `0.6313 ± 0.0107` | `0.5054 ± 0.0110` | `0.3672` (`752/2048`) | `2.346 / 1.939` | `2.113 / 1.933` | `0.904 / 0.202` |
+   | `REALT` (`k = 0.3, b = 1`) | `0.8364 ± 0.0082` | `0.3228 ± 0.0103` | `0.1963 ± 0.0088` | `0.5151` (`1055/2048`) | `2.064 / 2.118` | `1.999 / 2.114` | `0.662 / 0.198` |
+
+   - **What holds:** At the default timescales (`{12,3,9,5,1}`), GIS still reaches its fold `x_c` **first** in the large majority of runs across all four kernels (`73.4%` in `CLAMP`, `73.9%` in `UNCLAMP`, `99.1%` in `HEAVC`, `99.6%` in `HEAV0`). Once triggered, the AMOC collapse brakes GIS and delays completion of GIS's `x_c → 0` transition from `0.309 °C` (`k = 0`: `0.310 °C`) to `0.654 °C` (`CLAMP`), `0.733 °C` (`UNCLAMP`), and `1.283 °C` (`HEAVC`), causing AMOC to cross `x = 0` first in `61.7%` (`CLAMP`) and `100.0%` (`HEAVC`) of GIS-first fold crossings. Under `HEAVC (k = 0.5, b = 1)`, `AMZ` being first is likewise an `x = 0` completion effect (`0.1045` under `x = 0`, `0.0000` under `x_c`, `0.0015` under `x_s`). Only under the stronger timescale separation `REALT` (`tau = {40,2,20,3,1}`) at `k = 0.5, b = 1` does AMOC cross the fold `x_c` first in a majority of runs (`0.6313 ± 0.0107`).
+   - *(Archival `exp3`, `N = 1024`, `x > 0` only, gave `P_0(AMOC < GIS) = 0.006, 0.730, 0.729, 1.000` for `HEAV0, CLAMP, UNCLAMP, HEAVC`, and `0.833, 0.999` for `REALT` at `k = 0.3, 0.5, b = 1`; `suite_out.json` already records mean `hit_c` `1.662 < 1.704` for `HEAVC`.)*
    - Upper-branch clipping in `CLAMP` shifts the static `MON` threshold at `k = 0.5, b = 1` from `4.412 °C` (`UNCLAMP`) down to `4.170 °C` (`-0.242 °C`).
-   - Realistic timescale separation (`tau = {40, 2, 20, 3, 1}`, `CLAMP_REALT`) pushes `P(AMOC < GIS)` from `0.129` (`k = 0`) to `0.833` (`k = 0.3, b = 1`) and `0.999` (`k = 0.5, b = 1`).
    - Non-equipartition noise control (`CLAMP_BADNOISE`) shifts `WAIS` late by `+0.100 °C` (`4.450 -> 4.550 °C`) and `AMZ` by `+0.146 °C` (`3.787 -> 3.933 °C`) at `k = 0`.
-2. **`MON` sign flip compresses cascade span by 4.6× (`exp3`, `CLAMP_MONPOS`):** Reversing `AMOC -> MON` from `-0.3` (stabilizing) to `+0.3` (destabilizing) shifts `MON` at `k = 0.5, b = 1` from `4.154 -> 2.112 °C` (`-2.042 °C`; static `4.170 -> 1.831 °C`), collapses `P(WAIS < MON)` from `0.996 -> 0.140`, and shrinks the 5-element cascade span `T_last - T_first` from `2.187 -> 0.474 °C` (**4.61×**, `b = 0`) and `2.187 -> 0.661 °C` (**3.31×**, `b = 1`).
+2. **`MON` sign flip compresses cascade span by ~4.5× (`exp3` + `rev1_out.json`, `CLAMP_MONPOS`):** Reversing `AMOC -> MON` from `-0.3` (stabilizing) to `+0.3` (destabilizing) shifts `MON` at `k = 0.5, b = 1` from `4.154 -> 2.112 °C` (`-2.042 °C`; static `4.170 -> 1.831 °C`), collapses `P(WAIS < MON)` (`N = 2048`) from `0.9966 -> 0.1279` (`x = 0`), `0.9746 -> 0.1372` (`x_c`), and `0.9956 -> 0.2168` (`x_s`), and shrinks the 5-element cascade span `T_last - T_first` (`N = 2048`) from `2.177 -> 0.482 °C` (**4.52×**, `b = 0`; `4.61×` in `exp3`, `N = 1024`) and `2.185 -> 0.673 °C` (**3.25×**, `b = 1`) under `x = 0`, and from `2.111 -> 0.473 °C` (**4.46×**, `b = 0`) and `2.098 -> 0.501 °C` (**4.19×**, `b = 1`) under `x_c`.
 3. **Non-monotonic bipolar-seesaw sensitivity & non-local Greenland amplification (`extra_out.json`, CRN-paired `N = 1024`):**
    - `|Delta T_AMOC(b=1 - b=0)|` peaks at **`0.0491 ± 0.0023 °C` (`k = 0.10`)**, drops **2.25×** to **`0.0218 ± 0.0009 °C` (`k = 0.25`)** as GIS pins AMOC near `2.10 °C` (where pre-tipping `y[WAIS]` bottoms out at `0.081`), then rises again to **`0.0613 ± 0.0024 °C` (`k = 0.50`)**. At slower `rate = 0.0015`, the dip reaches **9×** (`-0.0457 -> -0.0050 °C` at `k = 0.30`).
    - At `k >= 0.30`, the ambiguous `WAIS -> AMOC` sign shifts **Greenland more than AMOC itself**: at `k = 0.50`, `Delta T_GIS = +0.2116 ± 0.0106 °C` vs `Delta T_AMOC = -0.0613 ± 0.0024 °C` (**3.45× remote amplification** via `WAIS -> AMOC -> GIS`).
-4. **Non-monotonic Early-Warning Signal (EWS) modification (`exp5_ews` & `ews_matched_tau`):**
-   - In fixed-time windows (`W = 40`, `rate = 0.006`, `N = 256`), moderate coupling amplifies victim trends (`AMOC` `kt_var: 0.097 -> 0.197`, `WAIS` `0.007 -> 0.139`), flips driver-variance trend `kt_dv` from **`-0.308 -> +0.430`** (`GIS -> AMOC`, `k = 0.1`) and **`-0.164 -> +0.487`** (`AMOC -> WAIS`, `k = 0.4`), and pushes cross-correlation `|corr|` up to **`0.549`** (`AMOC -> AMZ`, `HEAV0 k = 0.3`).
-   - In matched-relaxation-time windows (`W = 12 tau_i`, `rate = 0.003`, `N = 192`), strong abrupt coupling **truncates** critical slowing down: `HEAV0` drives `AMOC` `kt_ar1` from `0.051 -> 0.005` (`kt_var: 0.063 -> -0.021`, `ar1_diff: +0.267 -> +0.127`) and `AMZ` `ar1_diff` from `+0.259 (k=0.3) -> +0.111 (k=0.5)`.
+4. **Early-Warning Signal (EWS) modification with Revision 1 controls (`exp5_ews` + `rev1_out.json`):**
+   - **Withdrawn claim — driver-variance Kendall-τ sign flip:** The earlier claim that coupling *flips* `kt_drv_var` from `-0.308` to `+0.430` (`GIS -> AMOC`, `k = 0.1`) and from `-0.164` to `+0.487` (`AMOC -> WAIS`, `k = 0.4`) is **withdrawn**. Because the `exp5_ews` window ends at the *victim's* crossing minus `guard`, coupling shifts the window right onto the *driver's* own jump (`drv_in_win = 99.9%–100.0%`). Running CRN-paired uncoupled (`k = 0`) controls (`rev1_out.json`, `N = 2000`, `W = 40`, `rate = 0.006`, `b = 1`):
+
+   | Pair (`mode, k`) | Coupled victim-win (`drv_in`) | `k = 0` matched forcing win (`Δ ± SE`) | `k = 0` driver-aligned win (`Δ ± SE`) | Coupled pre-driver win (`drv_in = 0`) | `k = 0` pre-driver matched (`Δ ± SE`) |
+   |---|---:|---:|---:|---:|---:|
+   | `GIS->AMOC` (`CLAMP, 0.1`) | `+0.4305 ± 0.0051` (`0.999`) | `+0.4504 ± 0.0049` (`-0.0198 ± 0.0009`) | `+0.4364 ± 0.0051` (`-0.0059 ± 0.0016`) | `+0.0461 ± 0.0071` | `+0.0464 ± 0.0071` (`-0.0003 ± 0.0001`) |
+   | `GIS->AMOC` (`HEAV0, 0.1`) | `+0.4153 ± 0.0052` (`1.000`) | `+0.4153 ± 0.0052` (`+0.0000 ± 0.0000`) | `+0.4153 ± 0.0052` (`+0.0000 ± 0.0000`) | `+0.0391 ± 0.0071` | `+0.0391 ± 0.0071` (`+0.0000 ± 0.0000`) |
+   | `AMOC->WAIS` (`CLAMP, 0.4`) | `+0.4881 ± 0.0052` (`1.000`) | `+0.1236 ± 0.0075` (`+0.3645 ± 0.0053`) | `+0.3330 ± 0.0063` (`+0.1551 ± 0.0081`) | `+0.1988 ± 0.0072` | `+0.0880 ± 0.0076` (`+0.1109 ± 0.0025`) |
+   | `AMOC->WAIS` (`HEAV0, 0.4`) | `+0.4254 ± 0.0054` (`1.000`) | `+0.1444 ± 0.0078` (`+0.2810 ± 0.0053`) | `+0.2676 ± 0.0069` (`+0.1578 ± 0.0091`) | `+0.1319 ± 0.0072` | `+0.1320 ± 0.0072` (`-0.0001 ± 0.0001`) |
+
+   - **What remains for driver variance and cross-correlation:** For `GIS -> AMOC` at `k = 0.1`, coupling does *not* raise `kt_drv_var` (slightly lower by `-0.020 ± 0.001` matched, `-0.006 ± 0.002` aligned, `0.000` pre-driver). For `AMOC -> WAIS` at `k = 0.4`, aligning to AMOC's own crossing explains most of the apparent jump (`-0.177 → +0.333`), leaving a residual `+0.155 ± 0.008` in the victim window and a pre-driver-crossing increase of `+0.111 ± 0.002` (`CLAMP`, matched; `+0.099 ± 0.011` aligned) driven by upstream `GIS -> AMOC` pre-tipping forcing (versus `0.000` for `HEAV0`). Similarly, the `AMOC -> AMZ` cross-correlation spike (`HEAV0, k = 0.3`: `0.5308 ± 0.0053` vs `0.2707 ± 0.0041` driver-aligned, `Δ = +0.2601 ± 0.0067`; `0.549` at `N = 256`) occurs *during* AMOC's transition; strictly before AMOC crosses `x_c`, `|corr|` changes by only `+0.0009 ± 0.0004` (`HEAV0, k = 0.3`) and `+0.021` (`CLAMP, k = 0.3`). Fixed-window victim EWS (`exp5_ews`, `N = 256`) still rises moderately (`AMOC` `kt_var: 0.097 -> 0.197`, `WAIS` `0.007 -> 0.139`).
+   - **Withdrawn claim — matched-`tau_i` `kt_ar1` and `kt_var` truncation:** The earlier claims that strong abrupt `HEAV0` coupling truncates matched-`tau_i` `AMOC` `kt_ar1` (`0.051 -> 0.005`) and `kt_var` (`0.063 -> -0.021`) are **withdrawn**; at `N = 192` (`extra_out.json`, kept unmodified for audit traceability), those shifts were sampling noise (`~1.4` combined SEs for `kt_ar1`). Re-running the matched-`tau_i` simulation at **`N = 2048`** (`rev1_out.json`, `W = 12 tau_i`, `rate = 0.003`, `b = 1`) gives:
+
+   | Element (`mode, k`) | `kt_var ± SE` | `kt_ar1 ± SE` | `var_rat ± SE` | `ar1_diff ± SE` | `z(ar1_diff vs k=0)` |
+   |---|---:|---:|---:|---:|---:|
+   | `AMOC` (`k = 0`) | `+0.0318 ± 0.0075` | `+0.0221 ± 0.0071` | `2.0659 ± 0.0232` | `+0.2192 ± 0.0051` | — |
+   | `AMOC` (`CLAMP, 0.5`) | `+0.0894 ± 0.0075` | `+0.0672 ± 0.0071` | `2.0637 ± 0.0232` | `+0.2255 ± 0.0049` | `+0.88` |
+   | `AMOC` (`HEAV0, 0.3`) | `+0.0538 ± 0.0076` | `+0.0390 ± 0.0073` | `1.6155 ± 0.0168` | `+0.1292 ± 0.0052` | `-12.37` |
+   | `AMOC` (`HEAV0, 0.5`) | `+0.0569 ± 0.0077` | `+0.0452 ± 0.0074` | `1.6234 ± 0.0178` | `+0.1354 ± 0.0051` | `-11.59` |
+   | `AMZ` (`k = 0`) | `+0.0482 ± 0.0075` | `+0.0337 ± 0.0070` | `2.0243 ± 0.0220` | `+0.2087 ± 0.0052` | — |
+   | `AMZ` (`HEAV0, 0.3`) | `+0.1278 ± 0.0074` | `+0.1066 ± 0.0070` | `2.4258 ± 0.0316` | `+0.2574 ± 0.0057` | `+6.34` |
+   | `AMZ` (`HEAV0, 0.5`) | `+0.0736 ± 0.0078` | `+0.0629 ± 0.0073` | `1.4996 ± 0.0154` | `+0.1082 ± 0.0051` | `-13.88` |
+
+   - Neither `kt_ar1` nor `kt_var` falls under `HEAV0, k = 0.5` (`AMOC`: `Δkt_ar1 = +0.0230 ± 0.0103`, `z = +2.24`; `Δkt_var = +0.0252 ± 0.0108`, `z = +2.33`). What **does** persist cleanly is the drop in baseline-to-pre-tipping *amplitude* increase under strong abrupt coupling: `AMOC` `ar1_diff` drops from `+0.2192 ± 0.0051` to `+0.1354 ± 0.0051` (`Δ = -0.0838 ± 0.0072`, `z = -11.59`) and `var_rat` drops from `2.0659 ± 0.0232` to `1.6234 ± 0.0178` (`Δ = -0.4425 ± 0.0292`, `z = -15.13`), while `AMZ` `ar1_diff` peaks at `+0.2574 ± 0.0057` (`k = 0.3`) and drops to `+0.1082 ± 0.0051` (`k = 0.5`, `z = -13.88` vs `k = 0`).
 5. **Coupling-kernel-dependent overshoot "AMOC-induced GIS rescue" (`exp6_overshoot` & `overshoot_modes`, `T_end = 1.0`, `rate = 0.006`, `N = 512`):**
    - At `T_peak = 2.2`, `CLAMP (k = 0.5, b = 1)` cuts irreversible GIS collapse from **`97.1%` (`k = 0`) → `50.2%`** (`P(GIS survives | AMOC tips) = 47.7%`, with `38.1%` recovering *after* crossing `x_c`), nearly double `b = 0` (`25.4%`), at the cost of **`95.9%`** locked-in AMOC/WAIS/AMZ collapse. Under `HEAV0`, rescue collapses to **`0.2%`** (AMOC tips only after GIS crosses `x = 0`).
    - At `T_peak = 2.6, k = 0.5, b = 1`, flipping `AMOC -> MON` (`MONPOS`) swings irreversible monsoon collapse from **`0.4%` → `99.6%` (`+99.2 pp`)**.
 
 ## Repository Layout & Reproduction
 
-- `src/pc1185_suite.cpp`, `src/pc1185_extra.cpp`: C++17 OpenMP simulation suites (`g++ -O3 -std=c++17 -fopenmp`, tested at `OMP_NUM_THREADS=8`).
+- `src/pc1185_suite.cpp`, `src/pc1185_extra.cpp`, `src/pc1185_rev1.cpp`: C++17 OpenMP simulation suites (`g++ -O3 -std=c++17 -fopenmp`, tested at `OMP_NUM_THREADS=8`). `pc1185_rev1.cpp` implements the Revision 1 high-`N` crossing-definition comparison (`N = 2048`), uncoupled/pre-driver EWS controls (`N = 2000`), and high-`N` matched-`tau_i` EWS (`N = 2048`).
 - `src/solve_fixed.cpp`: Minimal repaired standalone PC-1185 solver (fixed `small` ramp rate, exact `MU_C`, Heun/EM, `x_s`/`x_c`/`0` crossings, kernel & `MON`-sign flags, independent/CRN seeding).
-- `data/pc1185_archive_summary.json`, `data/suite_out.json`, `data/extra_out.json`, `data/manifest.json`: Strict RFC 8259 JSON datasets and SHA-256 manifest.
+- `data/pc1185_archive_summary.json`, `data/suite_out.json`, `data/extra_out.json`, `data/rev1_out.json`, `data/manifest.json`: Strict RFC 8259 JSON datasets and SHA-256 manifest.
 - `verify.py`, `verify.sh`: Pure-stdlib deterministic verification (`PYTHONDONTWRITEBYTECODE=1 ./verify.sh`).
 - `log.md`: Chronological audit and execution log.
 

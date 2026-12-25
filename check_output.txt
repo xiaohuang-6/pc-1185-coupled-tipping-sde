@@ -1,4 +1,4 @@
-[PASS] manifest: 8 files SHA-256 verified
+[PASS] manifest: 10 files SHA-256 verified
 [PASS] fold_normal_form: MU_C=0.384900179460, rel_trunc_err=4.663e-07
 [PASS] archive: 4 shards x 4096 = 16384 runs, 0 failed, pairing=2048/2048, P(AMOC<GIS) c0=12/2048 c7=448/2048, P(WAIS<MON) c7=1925/2048, quick_GIS=4.92 vs prod_GIS=2.31885
 [PASS] exp1_kramers: n=19 (mu,tau) points, sim/pont in [0.911, 1.043], sim/kramers in [1.040, 1.204]
@@ -6,6 +6,9 @@
 [PASS] exp2_dt_convergence: dt=0.025 EM_bias=[0.00024, 0.00026, 0.00039, 0.0004, 0.00027] vs HEUN_bias=[0.00016, -1e-05, 0.00012, 4e-05, -4e-05]
 [PASS] exp3_ablation: P(A<G) k=0.5,b=1 HEAV0=0.006 CLAMP=0.730 HEAVC=1.000; MONPOS span ratio(b=0)=4.61x; REALT P(A<G)=0.833
 [PASS] bipolar_fine: dAMOC k=0.10:-0.04911, k=0.25:-0.02178, k=0.50:-0.06125; dGIS k=0.50:+0.21156
-[PASS] exp5_ews: kt_drv_var(GIS->AMOC) -0.308->+0.430, xcorr_max=0.549, matched-tau HEAV0 AMOC ar1_diff 0.267->0.127
+[PASS] exp5_ews_archive: raw_N256 kt_drv_var(GIS->AMOC) -0.308->+0.430 (superseded by rev1), xcorr_max=0.549, raw_N192 matched-tau HEAV0 AMOC ar1_diff 0.267->0.127 (superseded by rev1)
 [PASS] exp6_overshoot: Tp=2.2 GIS end_tip k=0:0.971->k=0.5,b=1:0.502; P(GIS_ok|AMOC_tip) b=0:0.254, b=1:0.477, HEAV0:0.002; Tp=2.6 MON 0.004->0.996
+[PASS] rev1_crossing_defs: N=2048 k=0.5,b=1 P0/Pc(A<G) HEAV0=0.0059/0.0044, CLAMP=0.7144/0.2656, HEAVC=1.0000/0.0093, REALT=0.9985/0.6313; MONPOS_span(b=0) x0=4.52x xc=4.46x
+[PASS] rev1_ews_controls: N=2000 GIS->AMOC(k=0.1) vic=+0.4305 vs k0_mat=+0.4504 pre_d=-0.0003; AMOC->WAIS(k=0.4) vic=+0.4881 vs k0_aln=+0.3330 pre_d=+0.1109; AMOC->AMZ(HEAV0,k=0.3) xc vic=0.5308 pre_d=+0.0009
+[PASS] rev1_ews_matched_tau: N=2048 AMOC kt_ar1 +0.0221±0.0071->+0.0452±0.0074, kt_var +0.0318±0.0075->+0.0569±0.0077, ar1_diff +0.2192±0.0051->+0.1354±0.0051 (z=-11.59), var_rat 2.0659->1.6234 (z=-15.13)
 ALL CHECKS PASSED

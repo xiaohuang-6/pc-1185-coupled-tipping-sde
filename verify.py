@@ -82,6 +82,7 @@ def main() -> int:
     arch = load_strict_json(os.path.join(ROOT, "data", "pc1185_archive_summary.json"))
     suite = load_strict_json(os.path.join(ROOT, "data", "suite_out.json"))
     extra = load_strict_json(os.path.join(ROOT, "data", "extra_out.json"))
+    rev1 = load_strict_json(os.path.join(ROOT, "data", "rev1_out.json"))
 
     # 2. Analytic fold normal-form identity & cubic roots
     rel_mu_err = abs(0.3849 - MU_C) / MU_C
@@ -211,7 +212,7 @@ def main() -> int:
         f"dGIS k=0.50:{bf[0.50]['d0_mean'][0]:+.5f}"
     )
 
-    # 9. Exp 5 & extra matched-tau EWS
+    # 9. Exp 5 & extra matched-tau EWS (archival raw outputs; see checks 12-13 for Revision 1 controls & N>=2000)
     ews = {(r["mode"], round(r["k"], 1)): r for r in suite["exp5_ews"]}
     assert ews[(1, 0.0)]["kt_drv_var"][0] < -0.25 and ews[(1, 0.1)]["kt_drv_var"][0] > 0.40
     assert ews[(1, 0.0)]["kt_drv_var"][1] < -0.10 and ews[(1, 0.4)]["kt_drv_var"][1] > 0.45
@@ -220,9 +221,9 @@ def main() -> int:
     assert em[(0, 0.0)]["ar1_diff"][1] > 0.24 and em[(1, 0.5)]["ar1_diff"][1] < 0.14
     assert em[(1, 0.5)]["kt_ar1"][1] < 0.02
     print(
-        f"[PASS] exp5_ews: kt_drv_var(GIS->AMOC) {ews[(1,0.0)]['kt_drv_var'][0]:+.3f}->{ews[(1,0.1)]['kt_drv_var'][0]:+.3f}, "
+        f"[PASS] exp5_ews_archive: raw_N256 kt_drv_var(GIS->AMOC) {ews[(1,0.0)]['kt_drv_var'][0]:+.3f}->{ews[(1,0.1)]['kt_drv_var'][0]:+.3f} (superseded by rev1), "
         f"xcorr_max={ews[(3,0.3)]['xcorr_end'][2]:.3f}, "
-        f"matched-tau HEAV0 AMOC ar1_diff {em[(0,0.0)]['ar1_diff'][1]:.3f}->{em[(1,0.5)]['ar1_diff'][1]:.3f}"
+        f"raw_N192 matched-tau HEAV0 AMOC ar1_diff {em[(0,0.0)]['ar1_diff'][1]:.3f}->{em[(1,0.5)]['ar1_diff'][1]:.3f} (superseded by rev1)"
     )
 
     # 10. Exp 6 & extra overshoot GIS rescue
@@ -243,6 +244,76 @@ def main() -> int:
         f"[PASS] exp6_overshoot: Tp=2.2 GIS end_tip k=0:{g_k0:.3f}->k=0.5,b=1:{g_b1['end_tip'][0]:.3f}; "
         f"P(GIS_ok|AMOC_tip) b=0:{r_b0:.3f}, b=1:{r_b1:.3f}, HEAV0:{r_hv:.3f}; "
         f"Tp=2.6 MON {m_c:.3f}->{m_p:.3f}"
+    )
+
+    # 11. Revision 1 Point 1: crossing-definition dependence (x=0 vs x_c vs x_s, N=2048)
+    cd = {(r["mode"], round(r["k"], 1), r["b"]): r for r in rev1["crossing_defs"]}
+    assert cd[(1, 0.5, 1)]["N"] == 2048
+    hv = cd[(3, 0.5, 1)]
+    cl = cd[(1, 0.5, 1)]
+    hc = cd[(4, 0.5, 1)]
+    rt = cd[(6, 0.5, 1)]
+    assert hv["P0_amoc_lt_gis"] < 0.02 and hv["Pc_amoc_lt_gis"] < 0.02
+    assert 0.68 < cl["P0_amoc_lt_gis"] < 0.75 and 0.22 < cl["Pc_amoc_lt_gis"] < 0.31
+    assert hc["P0_amoc_lt_gis"] > 0.99 and hc["Pc_amoc_lt_gis"] < 0.02
+    assert hc["P_joint_gc_first_a0_first"] > 0.98 and cl["P_joint_gc_first_a0_first"] > 0.42
+    assert hc["hitc_mean"][0] < hc["hitc_mean"][1] and hc["P0_amz_first"] > 0.08 and hc["Pc_amz_first"] == 0.0
+    assert rt["Pc_amoc_lt_gis"] > 0.58 and rt["P0_amoc_lt_gis"] > 0.99
+    span0_ratio = cd[(1, 0.5, 0)]["span0_mean"] / cd[(5, 0.5, 0)]["span0_mean"]
+    spanc_ratio = cd[(1, 0.5, 0)]["spanc_mean"] / cd[(5, 0.5, 0)]["spanc_mean"]
+    assert span0_ratio > 4.4 and spanc_ratio > 4.3
+    print(
+        f"[PASS] rev1_crossing_defs: N=2048 k=0.5,b=1 P0/Pc(A<G) "
+        f"HEAV0={hv['P0_amoc_lt_gis']:.4f}/{hv['Pc_amoc_lt_gis']:.4f}, "
+        f"CLAMP={cl['P0_amoc_lt_gis']:.4f}/{cl['Pc_amoc_lt_gis']:.4f}, "
+        f"HEAVC={hc['P0_amoc_lt_gis']:.4f}/{hc['Pc_amoc_lt_gis']:.4f}, "
+        f"REALT={rt['P0_amoc_lt_gis']:.4f}/{rt['Pc_amoc_lt_gis']:.4f}; "
+        f"MONPOS_span(b=0) x0={span0_ratio:.2f}x xc={spanc_ratio:.2f}x"
+    )
+
+    # 12. Revision 1 Point 2: uncoupled (k=0) matched-window & pre-driver EWS controls (N=2000)
+    ec = {(r["mode"], round(r["k"], 1)): r for r in rev1["ews_driver_controls"]}
+    ga = ec[(1, 0.1)]
+    aw = ec[(1, 0.4)]
+    az = ec[(3, 0.3)]
+    assert ga["N"] == 2000 and aw["N"] == 2000
+    assert ga["windows"]["vic_c"]["frac_drv_in_win"][0] > 0.99
+    assert aw["windows"]["vic_c"]["frac_drv_in_win"][1] > 0.99
+    assert ga["windows"]["pre_c"]["frac_drv_in_win"][0] == 0.0
+    assert aw["windows"]["pre_c"]["frac_drv_in_win"][1] == 0.0
+    assert abs(ga["paired_diffs"]["vic_minus_k0_drvalign"]["kt_dv"][0]) < 0.02
+    assert abs(ga["paired_diffs"]["pre_minus_k0_matched"]["kt_dv"][0]) < 0.005
+    assert aw["windows"]["vic_k0_drvalign"]["kt_dv"][1] > 0.30
+    assert 0.12 < aw["paired_diffs"]["vic_minus_k0_drvalign"]["kt_dv"][1] < 0.19
+    assert 0.09 < aw["paired_diffs"]["pre_minus_k0_matched"]["kt_dv"][1] < 0.13
+    assert az["windows"]["vic_c"]["xc_end"][2] > 0.50 and az["paired_diffs"]["pre_minus_k0_matched"]["xc_end"][2] < 0.01
+    print(
+        f"[PASS] rev1_ews_controls: N=2000 GIS->AMOC(k=0.1) vic={ga['windows']['vic_c']['kt_dv'][0]:+.4f} "
+        f"vs k0_mat={ga['windows']['vic_k0_matched']['kt_dv'][0]:+.4f} "
+        f"pre_d={ga['paired_diffs']['pre_minus_k0_matched']['kt_dv'][0]:+.4f}; "
+        f"AMOC->WAIS(k=0.4) vic={aw['windows']['vic_c']['kt_dv'][1]:+.4f} "
+        f"vs k0_aln={aw['windows']['vic_k0_drvalign']['kt_dv'][1]:+.4f} "
+        f"pre_d={aw['paired_diffs']['pre_minus_k0_matched']['kt_dv'][1]:+.4f}; "
+        f"AMOC->AMZ(HEAV0,k=0.3) xc vic={az['windows']['vic_c']['xc_end'][2]:.4f} pre_d={az['paired_diffs']['pre_minus_k0_matched']['xc_end'][2]:+.4f}"
+    )
+
+    # 13. Revision 1 Point 3: matched-tau EWS at N=2048 with SEs (kt_ar1/kt_var do NOT fall; ar1_diff/var_rat DO)
+    mt = {(r["mode"], round(r["k"], 1)): r for r in rev1["ews_matched_tau_highn"]}
+    m0 = mt[(0, 0.0)]
+    m5 = mt[(1, 0.5)]
+    m3 = mt[(1, 0.3)]
+    assert m0["N"] == 2048 and m5["N"] == 2048
+    assert m5["kt_ar1"][1] > m0["kt_ar1"][1] and m5["kt_var"][1] > m0["kt_var"][1]
+    z_ar1_diff = (m5["ar1_diff"][1] - m0["ar1_diff"][1]) / math.sqrt(m5["ar1_diff_se"][1] ** 2 + m0["ar1_diff_se"][1] ** 2)
+    z_var_rat = (m5["var_rat"][1] - m0["var_rat"][1]) / math.sqrt(m5["var_rat_se"][1] ** 2 + m0["var_rat_se"][1] ** 2)
+    z_amz_ad = (m5["ar1_diff"][3] - m0["ar1_diff"][3]) / math.sqrt(m5["ar1_diff_se"][3] ** 2 + m0["ar1_diff_se"][3] ** 2)
+    assert z_ar1_diff < -10.0 and z_var_rat < -12.0 and z_amz_ad < -12.0
+    assert m3["ar1_diff"][3] > m0["ar1_diff"][3] + 0.03
+    print(
+        f"[PASS] rev1_ews_matched_tau: N=2048 AMOC kt_ar1 {m0['kt_ar1'][1]:+.4f}±{m0['kt_ar1_se'][1]:.4f}->{m5['kt_ar1'][1]:+.4f}±{m5['kt_ar1_se'][1]:.4f}, "
+        f"kt_var {m0['kt_var'][1]:+.4f}±{m0['kt_var_se'][1]:.4f}->{m5['kt_var'][1]:+.4f}±{m5['kt_var_se'][1]:.4f}, "
+        f"ar1_diff {m0['ar1_diff'][1]:+.4f}±{m0['ar1_diff_se'][1]:.4f}->{m5['ar1_diff'][1]:+.4f}±{m5['ar1_diff_se'][1]:.4f} (z={z_ar1_diff:.2f}), "
+        f"var_rat {m0['var_rat'][1]:.4f}->{m5['var_rat'][1]:.4f} (z={z_var_rat:.2f})"
     )
 
     print("ALL CHECKS PASSED")
