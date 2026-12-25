@@ -83,6 +83,7 @@ def main() -> int:
     suite = load_strict_json(os.path.join(ROOT, "data", "suite_out.json"))
     extra = load_strict_json(os.path.join(ROOT, "data", "extra_out.json"))
     rev1 = load_strict_json(os.path.join(ROOT, "data", "rev1_out.json"))
+    rev2 = load_strict_json(os.path.join(ROOT, "data", "rev2_out.json"))
 
     # 2. Analytic fold normal-form identity & cubic roots
     rel_mu_err = abs(0.3849 - MU_C) / MU_C
@@ -221,9 +222,9 @@ def main() -> int:
     assert em[(0, 0.0)]["ar1_diff"][1] > 0.24 and em[(1, 0.5)]["ar1_diff"][1] < 0.14
     assert em[(1, 0.5)]["kt_ar1"][1] < 0.02
     print(
-        f"[PASS] exp5_ews_archive: raw_N256 kt_drv_var(GIS->AMOC) {ews[(1,0.0)]['kt_drv_var'][0]:+.3f}->{ews[(1,0.1)]['kt_drv_var'][0]:+.3f} (superseded by rev1), "
+        f"[PASS] exp5_ews_archive: raw_N256 kt_drv_var(GIS->AMOC) {ews[(1,0.0)]['kt_drv_var'][0]:+.3f}->{ews[(1,0.1)]['kt_drv_var'][0]:+.3f} (superseded by rev1/rev2), "
         f"xcorr_max={ews[(3,0.3)]['xcorr_end'][2]:.3f}, "
-        f"raw_N192 matched-tau HEAV0 AMOC ar1_diff {em[(0,0.0)]['ar1_diff'][1]:.3f}->{em[(1,0.5)]['ar1_diff'][1]:.3f} (superseded by rev1)"
+        f"raw_N192 matched-tau HEAV0 AMOC ar1_diff {em[(0,0.0)]['ar1_diff'][1]:.3f}->{em[(1,0.5)]['ar1_diff'][1]:.3f} (superseded by rev1/rev2)"
     )
 
     # 10. Exp 6 & extra overshoot GIS rescue
@@ -297,7 +298,7 @@ def main() -> int:
         f"AMOC->AMZ(HEAV0,k=0.3) xc vic={az['windows']['vic_c']['xc_end'][2]:.4f} pre_d={az['paired_diffs']['pre_minus_k0_matched']['xc_end'][2]:+.4f}"
     )
 
-    # 13. Revision 1 Point 3: matched-tau EWS at N=2048 with SEs (kt_ar1/kt_var do NOT fall; ar1_diff/var_rat DO)
+    # 13. Revision 1 Point 3: matched-tau EWS at N=2048 raw vs k0_own (HEAV0 amplitude drop superseded by rev2 check 14)
     mt = {(r["mode"], round(r["k"], 1)): r for r in rev1["ews_matched_tau_highn"]}
     m0 = mt[(0, 0.0)]
     m5 = mt[(1, 0.5)]
@@ -310,10 +311,70 @@ def main() -> int:
     assert z_ar1_diff < -10.0 and z_var_rat < -12.0 and z_amz_ad < -12.0
     assert m3["ar1_diff"][3] > m0["ar1_diff"][3] + 0.03
     print(
-        f"[PASS] rev1_ews_matched_tau: N=2048 AMOC kt_ar1 {m0['kt_ar1'][1]:+.4f}±{m0['kt_ar1_se'][1]:.4f}->{m5['kt_ar1'][1]:+.4f}±{m5['kt_ar1_se'][1]:.4f}, "
+        f"[PASS] rev1_ews_matched_tau_raw: N=2048 AMOC kt_ar1 {m0['kt_ar1'][1]:+.4f}±{m0['kt_ar1_se'][1]:.4f}->{m5['kt_ar1'][1]:+.4f}±{m5['kt_ar1_se'][1]:.4f}, "
         f"kt_var {m0['kt_var'][1]:+.4f}±{m0['kt_var_se'][1]:.4f}->{m5['kt_var'][1]:+.4f}±{m5['kt_var_se'][1]:.4f}, "
-        f"ar1_diff {m0['ar1_diff'][1]:+.4f}±{m0['ar1_diff_se'][1]:.4f}->{m5['ar1_diff'][1]:+.4f}±{m5['ar1_diff_se'][1]:.4f} (z={z_ar1_diff:.2f}), "
-        f"var_rat {m0['var_rat'][1]:.4f}->{m5['var_rat'][1]:.4f} (z={z_var_rat:.2f})"
+        f"ar1_diff {m0['ar1_diff'][1]:+.4f}->{m5['ar1_diff'][1]:+.4f} (vs k0_own; see rev2 check 14)"
+    )
+
+    # 14. Revision 2: CRN-paired k=0 matched-window controls for matched-tau EWS (N=2048)
+    r2mt = {(r["mode"], round(r["k"], 1)): r for r in rev2["ews_matched_tau_controls"]}
+    assert len(r2mt) == 11
+    for key, r1_row in mt.items():
+        r2_row = r2mt[key]
+        assert r2_row["N"] == 2048 and r2_row["coupled"]["valid"] == r1_row["valid"]
+        assert r2_row["k0_matched"]["valid"] == r2_row["coupled"]["valid"]
+        for fld in ("kt_var", "kt_var_se", "kt_ar1", "kt_ar1_se", "var_rat", "var_rat_se",
+                    "ar1_diff", "ar1_diff_se", "var_base", "var_end", "ar1_base", "ar1_end"):
+            for i in range(5):
+                assert abs(r2_row["coupled"][fld][i] - r1_row[fld][i]) < 1e-6, f"rev1/rev2 mismatch {key} {fld}[{i}]"
+        for i in range(5):
+            if r2_row["coupled"]["valid"][i] == r2_row["k0_own"]["valid"][i] == r2_row["paired_diff_own"]["valid"][i]:
+                for fld in ("kt_var", "kt_ar1", "var_rat", "ar1_diff"):
+                    lhs = r2_row["paired_diff_own"][fld][i]
+                    rhs = r2_row["paired_diff_matched"][fld][i] + r2_row["window_shift_k0"][fld][i]
+                    assert abs(lhs - rhs) < 1e-6, f"decomp mismatch {key} {fld}[{i}]"
+    for i in range(5):
+        for fld in ("kt_var", "kt_ar1", "var_rat", "ar1_diff"):
+            assert r2mt[(0, 0.0)]["paired_diff_matched"][fld][i] == 0.0
+    h5 = r2mt[(1, 0.5)]
+    h3 = r2mt[(1, 0.3)]
+    c5 = r2mt[(0, 0.5)]
+    assert h5["frac_drv_nz_by_end"][1] == 0.0 and h5["frac_exact_match_win"][1] == 1.0
+    for fld in ("kt_var", "kt_ar1", "var_rat", "ar1_diff"):
+        assert h5["paired_diff_matched"][fld][1] == 0.0
+    assert abs(h3["paired_diff_matched"]["ar1_diff"][1]) < 0.002
+    assert h3["paired_diff_matched"]["var_rat"][1] < 0.03
+    assert -0.005 < h5["paired_diff_matched"]["ar1_diff"][3] < 0.005
+    assert h5["paired_diff_matched"]["var_rat"][3] > 0.0
+    assert h3["frac_drv_nz_by_end"][3] > 0.80
+    assert h3["paired_diff_matched"]["ar1_diff"][3] > 0.12 and h3["paired_diff_matched"]["var_rat"][3] > 0.80
+    assert c5["paired_diff_matched"]["ar1_diff"][1] > 0.10 and c5["paired_diff_matched"]["var_rat"][1] > 0.50
+    assert c5["paired_diff_matched"]["ar1_diff"][0] < -0.02
+    print(
+        f"[PASS] rev2_ews_matched_tau_controls: exact rev1 match; HEAV0 k=0.5 AMOC drv_nz={h5['frac_drv_nz_by_end'][1]:.3f} "
+        f"d_ad={h5['paired_diff_matched']['ar1_diff'][1]:+.4f} d_vr={h5['paired_diff_matched']['var_rat'][1]:+.4f}; "
+        f"AMZ HEAV0 k=0.5 d_ad={h5['paired_diff_matched']['ar1_diff'][3]:+.4f}±{h5['paired_diff_matched']['ar1_diff_se'][3]:.4f}, "
+        f"k=0.3 d_ad={h3['paired_diff_matched']['ar1_diff'][3]:+.4f}±{h3['paired_diff_matched']['ar1_diff_se'][3]:.4f}; "
+        f"CLAMP k=0.5 AMOC d_ad={c5['paired_diff_matched']['ar1_diff'][1]:+.4f}±{c5['paired_diff_matched']['ar1_diff_se'][1]:.4f}"
+    )
+
+    # 15. Revision 2: CRN-paired k=0 matched-window controls for W=40 crossing-anchored exp5 victim EWS (N=2000)
+    r2e5 = {(r["mode"], round(r["k"], 1)): r for r in rev2["exp5_victim_controls"]}
+    assert len(r2e5) == 9
+    for i in range(5):
+        assert r2e5[(1, 0.0)]["paired_diff_matched"]["kt_var"][i] == 0.0
+    ec4 = r2e5[(1, 0.4)]
+    eh4 = r2e5[(3, 0.4)]
+    assert ec4["N"] == 2000 and eh4["N"] == 2000
+    assert 0.09 < ec4["paired_diff_matched"]["kt_var"][1] < 0.13
+    assert 0.07 < ec4["paired_diff_matched"]["kt_var"][2] < 0.12
+    assert abs(eh4["paired_diff_matched"]["kt_var"][1]) < 0.001 and eh4["frac_exact_match_win"][1] > 0.99
+    assert eh4["paired_diff_matched"]["kt_var"][2] > 0.14
+    print(
+        f"[PASS] rev2_exp5_victim_controls: N=2000 k=0.4 kt_var paired_d "
+        f"CLAMP AMOC={ec4['paired_diff_matched']['kt_var'][1]:+.4f} WAIS={ec4['paired_diff_matched']['kt_var'][2]:+.4f}; "
+        f"HEAV0 AMOC={eh4['paired_diff_matched']['kt_var'][1]:+.4f} (ex={eh4['frac_exact_match_win'][1]:.3f}) "
+        f"WAIS={eh4['paired_diff_matched']['kt_var'][2]:+.4f}"
     )
 
     print("ALL CHECKS PASSED")

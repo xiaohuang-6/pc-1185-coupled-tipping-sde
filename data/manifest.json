@@ -5,11 +5,13 @@
     "data/suite_out.json": "9312581871ce0ea8e944d56eb9030c53fd5c623bf0f8efc3d642b410cf8c28a3",
     "data/extra_out.json": "a83d3c9e83bd0a6288122b7523bf987103360903957d4b7e1c00efd96781fdb3",
     "data/rev1_out.json": "fe5d982204ddc6e4476db576988daa373dbb7f9c34860febdc64fdfe18b53554",
+    "data/rev2_out.json": "fe4bf3eff0157c03fdf189a8ae26ba9a80dd33704cee0f888eef302a5fda0010",
     "src/pc1185_suite.cpp": "d5ec15adddff5f4a582e3a104da28fb3d0eff51ec0ff952f8ecd271399e6356b",
     "src/pc1185_extra.cpp": "9ab880d40a7e9484b1bd461e22200458e3d5a4cba2c209453ae67b04d2d88c25",
     "src/pc1185_rev1.cpp": "c9aea36d66e90da7795e56e4dfe36aa9160d055c1b89440bef76fe6381c5e581",
+    "src/pc1185_rev2.cpp": "4eba6d14169d448d92e1e722fa4daa67ebe4e7e681931f230732f09c14066080",
     "src/solve_fixed.cpp": "bc1f48c804d3966adf11bbcb69ceaa22a1282738f50a7680322f552e038541b0",
-    "verify.py": "1e97a55c0b4101bb008f7027115b734c3b40721140fcb747642ba068846842dd",
+    "verify.py": "9a31b0bd08e87f17cdc6441da1ccb2cd9494c8ccf825d70bad7cf1512376b625",
     "verify.sh": "9933654dc7cba5bb9bf99d52a9529afa9d42a3054375b0f1db78bd09fd083779"
   }
 }
